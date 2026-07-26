@@ -281,6 +281,17 @@
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;");
+      const isAndroid = /Android/i.test(navigator.userAgent);
+      const spotifyAppUrl = (webUrl) => {
+        try {
+          const path = new URL(webUrl).pathname;
+          return path.startsWith("/search/")
+            ? "spotify:search:" + path.slice("/search/".length)
+            : webUrl;
+        } catch {
+          return webUrl;
+        }
+      };
       const params = new URLSearchParams(location.hash.slice(1));
       const queryParams = new URLSearchParams(location.search);
       const keyValue = params.get("key") || queryParams.get("key");
@@ -348,14 +359,16 @@
               '<div class="genre-head"><h2>' + escape(section.genre) + '</h2><span class="genre-total">' +
               albums.length + (albums.length === 1 ? " album" : " albums") +
               '</span></div><div class="album-list">' +
-              albums.map(album =>
-                '<article class="album"><div class="album-copy"><p class="artist">' +
-                escape(album.artist) + '</p><p class="title">' + escape(album.album) +
-                '</p></div><a class="spotify" href="' + escape(album.url) +
-                '" target="_blank" rel="noopener noreferrer" aria-label="Open ' +
-                escape(album.artist + " — " + album.album) + ' in Spotify">' +
-                spotifyIcon + '</a></article>'
-              ).join("") + "</div>";
+              albums.map(album => {
+                const href = isAndroid ? spotifyAppUrl(album.url) : album.url;
+                const target = isAndroid ? "" : ' target="_blank"';
+                return '<article class="album"><div class="album-copy"><p class="artist">' +
+                  escape(album.artist) + '</p><p class="title">' + escape(album.album) +
+                  '</p></div><a class="spotify" href="' + escape(href) + '"' + target +
+                  ' rel="noopener noreferrer" aria-label="Open ' +
+                  escape(album.artist + " — " + album.album) + ' in Spotify">' +
+                  spotifyIcon + '</a></article>';
+              }).join("") + "</div>";
             content.append(group);
           });
           clear.hidden = !search.value;
